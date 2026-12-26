@@ -1,0 +1,89 @@
+{
+  "productName": "ICTC Photo",
+  "version": "1.0.0",
+  "identifier": "com.ictc.photo",
+  "build": {
+    "beforeBuildCommand": "pnpm --dir ../src-vite build",
+    "beforeDevCommand": "pnpm --dir ../src-vite dev",
+    "devUrl": "http://localhost:3580",
+    "frontendDist": "../src-vite/dist"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "macOSPrivateApi": true,
+    "windows": [
+      {
+        "label": "main",
+        "title": "",
+        "width": 1200,
+        "height": 800,
+        "resizable": true,
+        "fullscreen": false,
+        "visible": false,
+        "decorations": false,
+        "transparent": true,
+        "dragDropEnabled": false
+      }
+    ],
+    "security": {
+      "capabilities": [
+        "default"
+      ],
+      "assetProtocol": {
+        "enable": true,
+        "scope": [
+          "$HOME/**",
+          "$PICTURES/**",
+          "$VIDEOS/**",
+          "$DOCUMENT/**",
+          "$DESKTOP/**",
+          "$DOWNLOAD/**",
+          "$APPCACHE/**",
+          "/Volumes/**",
+          "/media/**",
+          "/mnt/**",
+          "/run/media/**"
+        ]
+      }
+    }
+  },
+  "bundle": {
+    "macOS": {
+      "entitlements": "Entitlements.plist"
+    },
+    "active": true,
+    "category": "Photography",
+    "targets": "all",
+    "createUpdaterArtifacts": true,
+    "fileAssociations": [
+      {
+        "ext": [
+          "jpg", "jpeg", "jfif", "png", "gif", "bmp", "webp", "tif", "tiff",
+          "heic", "heif", "hif", "avif", "jxl", "psd", "qoi", "tga",
+          "dng", "cr2", "cr3", "nef", "arw", "raf", "rw2", "orf", "pef", "srw"
+        ],
+        "name": "ICTC Photo Image",
+        "description": "Image file opened with ICTC Photo",
+        "role": "Viewer"
+      }
+    ],
+    "icon": [
+      "icons/icon.png",
+      "icons/icon.ico",
+      "icons/icon.icns"
+    ],
+    "resources": {
+      "resources/models/*": "models",
+      "resources/ffmpeg/*": "ffmpeg",
+      "../THIRD_PARTY_NOTICES.txt": "licenses/THIRD_PARTY_NOTICES.txt"
+    }
+  },
+  "plugins": {
+    "updater": {
+      "endpoints": [
+        "https://github.com/huyictc-source/ictc-photo/releases/latest/download/latest.json"
+      ],
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDcyQTk1MUJEREQ0RDk1NEIKUldSTGxVM2R2VkdwY2k1cE5mcHRPLzh6WFVNbnNudTQxN0lwWjdtcTV0YURBZnJvRC9rRUxlRVQK"
+    }
+  }
+}
