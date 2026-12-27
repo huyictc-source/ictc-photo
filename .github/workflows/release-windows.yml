@@ -201,8 +201,14 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           pattern: windows-*
-          path: release-files
-          merge-multiple: true
+          path: raw-artifacts
+          merge-multiple: false
+
+      - name: Flatten release artifacts
+        run: |
+          mkdir -p release-files
+          find raw-artifacts -type f \( -name "*.exe" -o -name "*.exe.sig" -o -name "*.msi" -o -name "*.msi.sig" \) -exec cp {} release-files/ \;
+          ls -la release-files/
 
       - name: Generate latest.json for Tauri Auto-Updater
         run: |
