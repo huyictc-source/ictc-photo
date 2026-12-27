@@ -11,7 +11,7 @@
 <script setup>
 import { ref, watch, onMounted, onUnmounted, nextTick } from 'vue';
 import { useRouter } from 'vue-router';
-import { emit } from '@tauri-apps/api/event';
+import { emit, listen } from '@tauri-apps/api/event';
 import { invoke } from '@tauri-apps/api/core';
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
 import { useConfigStore } from '@/stores/configStore';
@@ -30,6 +30,7 @@ useAppTheme();
 const uiStore = useUIStore();
 const isMainWindow = getCurrentWebviewWindow().label === 'main';
 let unlistenMainCloseRequested = null;
+let unlistenExternalOpenFile = null;
 let isHandlingMainClose = false;
 
 // Auto-save library state when any config changes (main window only —
@@ -136,6 +137,15 @@ onMounted(async () => {
       } catch (error) {
         console.error('[App] Failed to check pending open file:', error);
       }
+      unlistenExternalOpenFile = await listen('open-external-file', async (event) => {
+        const filePath = event.payload;
+        if (typeof filePath === 'string' && filePath.length > 0) {
+          uiStore.startupReady = true;
+          if (router.currentRoute.value.path !== '/quick-viewer') {
+            await router.replace({ path: '/quick-viewer', query: { path: filePath } });
+          }
+        }
+      });
     }
   }
 });
@@ -151,6 +161,8 @@ onUnmounted(async () => {
   }
   unlistenMainCloseRequested?.();
   unlistenMainCloseRequested = null;
+  unlistenExternalOpenFile?.();
+  unlistenExternalOpenFile = null;
 });
 
 const handleKeyDown = (event) => {

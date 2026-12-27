@@ -27,6 +27,7 @@ mod t_embedded_jpeg;
 mod t_face;
 mod t_heif;
 mod t_http;
+mod t_ictc;
 mod t_affinity;
 mod t_image;
 mod t_image_edits;
@@ -61,7 +62,11 @@ async fn main() {
     t_log::init();
 
     let startup = t_startup::StartupState::default();
-    let pending_open_file = PendingOpenFile(std::sync::Mutex::new(extract_startup_image_arg()));
+    let startup_image = extract_startup_image_arg();
+    if t_ictc::try_forward_to_existing_instance(startup_image.as_deref()) {
+        return;
+    }
+    let pending_open_file = PendingOpenFile(std::sync::Mutex::new(startup_image));
     let builder = tauri::Builder::default();
     let builder = t_protocol::register_protocols(builder);
 
@@ -141,6 +146,7 @@ async fn main() {
         .manage(t_similar::SimilarState::default())
         .setup(|_app| {
             t_startup::mark(&_app.handle(), "setup-started");
+            t_ictc::start_single_instance_listener(_app.handle().clone());
             t_video::init_ffmpeg_path(&_app.handle());
             t_menu::install_app_menu(&_app.handle())?;
 
@@ -534,9 +540,15 @@ async fn main() {
             t_cmds::backup_databases,
             t_cmds::parse_backup_file,
             t_cmds::restore_databases,
-            // quick file association open
+            // quick file association open & ICTC v1.1 tools
             take_pending_open_file,
             list_sibling_images,
+            t_ictc::get_quick_image_meta,
+            t_ictc::trash_quick_file,
+            t_ictc::copy_png_base64_to_clipboard,
+            t_ictc::save_base64_file,
+            t_ictc::save_text_file,
+            t_ictc::ocr_image_text,
         ]))
         .build(context);
 
@@ -551,6 +563,7 @@ async fn main() {
                 }
                 tauri::RunEvent::Exit { .. } => {
                     t_log::info("app", "Application exiting");
+                    t_ictc::cleanup_instance_port_file();
                     metadata::xmp::writeback::shutdown();
                     t_utils::clear_active_index_markers_on_exit();
                     t_log::flush_pending();

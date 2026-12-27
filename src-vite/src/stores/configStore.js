@@ -228,7 +228,7 @@ export const useConfigStore = defineStore('configStore', {
 
       // image search settings
       imageSearch: {
-        model: 0,                  // 0: default English-only model, 1: multilingual model
+        model: 1,                  // 0: English-only model, 1: multilingual model (supports Vietnamese)
         thresholdIndex: 2,         // image search threshold index (default is Standard)
       },
 

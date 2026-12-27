@@ -59,6 +59,15 @@
 
             <div class="flex-1"></div>
 
+            <TButton
+              :buttonSize="'large'"
+              :icon="IconSparkles"
+              text=""
+              tooltip="ICTC Studio — Đóng dấu, Chuyển đổi, Ghép PDF & Album HTML"
+              tooltipPlacement="right"
+              @click="showBatchTools = true"
+            />
+
             <TButton 
               class="mt-auto"
               :class="showDebugBadge ? 'text-warning': ''"
@@ -204,6 +213,12 @@
       @updated="onManageLibrariesUpdated"
       @cancel="showManageLibraries = false"
     />
+
+    <!-- ICTC Batch Tools Studio -->
+    <BatchToolsModal
+      v-if="showBatchTools"
+      @close="showBatchTools = false"
+    />
   </div>
 
 </template>
@@ -240,6 +255,7 @@ import Content from '@/components/Content.vue';
 import ContextMenu from '@/components/ContextMenu.vue';
 import CollectionTray from '@/components/CollectionTray.vue';
 const ManageLibraries = defineAsyncComponent(() => import('@/components/ManageLibraries.vue'));
+const BatchToolsModal = defineAsyncComponent(() => import('@/components/BatchToolsModal.vue'));
 import iconLogo from '@/assets/images/icon.png';
 
 import {
@@ -255,8 +271,10 @@ import {
   IconStack,
   IconCalendar,
   IconFolders,
-  IconFolderCog, IconLeftPaneOn, IconLeftPaneOff, IconSeparator
+  IconFolderCog, IconLeftPaneOn, IconLeftPaneOff, IconSeparator, IconSparkles
 } from '@/common/icons';
+
+const showBatchTools = ref(false);
 
 const isSwitchingLibrary = ref(false);
 const libraryVersion = ref(0);
