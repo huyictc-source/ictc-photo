@@ -171,7 +171,7 @@ jobs:
         with:
           projectPath: .
           tauriScript: tauri
-          args: --verbose --target ${{ matrix.target }} --bundles msi
+          args: --verbose --target ${{ matrix.target }} --bundles nsis,msi
 
       - name: Verify MSI runtime prerequisite
         shell: pwsh
@@ -185,6 +185,8 @@ jobs:
         with:
           name: ${{ matrix.artifact_name }}
           path: |
+            src-tauri/target/${{ matrix.target }}/release/bundle/nsis/*.exe
+            src-tauri/target/${{ matrix.target }}/release/bundle/nsis/*.exe.sig
             src-tauri/target/${{ matrix.target }}/release/bundle/msi/*.msi
             src-tauri/target/${{ matrix.target }}/release/bundle/msi/*.msi.sig
           if-no-files-found: error
@@ -221,20 +223,24 @@ jobs:
 
           add_entry() {
             local key="$1"
-            local glob="$2"
-            local msi
-            msi="$(find release-files -maxdepth 1 -type f -name "$glob" ! -name '*.sig' | head -n 1)"
-            if [ -z "$msi" ]; then
-              echo "No MSI found matching '$glob' for $key — skipping."
+            local exe_glob="$2"
+            local msi_glob="$3"
+            local pkg
+            pkg="$(find release-files -maxdepth 1 -type f -name "$exe_glob" ! -name '*.sig' | head -n 1)"
+            if [ -z "$pkg" ]; then
+              pkg="$(find release-files -maxdepth 1 -type f -name "$msi_glob" ! -name '*.sig' | head -n 1)"
+            fi
+            if [ -z "$pkg" ]; then
+              echo "No installer found matching '$exe_glob' or '$msi_glob' for $key — skipping."
               return 0
             fi
-            local sig_file="${msi}.sig"
+            local sig_file="${pkg}.sig"
             if [ ! -f "$sig_file" ]; then
               echo "Missing signature file: $sig_file"
               exit 1
             fi
             local name sig_content tmp
-            name="$(basename "$msi")"
+            name="$(basename "$pkg")"
             sig_content="$(cat "$sig_file")"
             tmp="$(mktemp)"
             jq \
@@ -247,8 +253,8 @@ jobs:
             echo "Recorded $key -> $name"
           }
 
-          add_entry "windows-x86_64" "*_x64_*.msi"
-          add_entry "windows-aarch64" "*_arm64_*.msi"
+          add_entry "windows-x86_64" "*_x64-setup.exe" "*_x64_*.msi"
+          add_entry "windows-aarch64" "*_arm64-setup.exe" "*_arm64_*.msi"
 
           echo "Generated latest.json:"
           cat release-files/latest.json

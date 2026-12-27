@@ -23,12 +23,12 @@
 
 ## Tải và cài đặt (Windows)
 
-Tải bộ cài đặt chuẩn `.msi` tại mục [GitHub Releases](https://github.com/huyictc-source/ictc-photo/releases):
+Tải bộ cài đặt `.exe` (khuyên dùng) hoặc `.msi` tại mục [GitHub Releases](https://github.com/huyictc-source/ictc-photo/releases):
 
-| Nền tảng | Bộ cài đặt | Ghi chú |
-| :-- | :-- | :-- |
-| **Windows 10/11 (x64)** | `ICTC Photo_<version>_x64_en-US.msi` | Phổ biến cho hầu hết PC/Laptop Intel & AMD |
-| **Windows 10/11 (ARM64)** | `ICTC Photo_<version>_arm64_en-US.msi` | Dành cho PC chạy chip ARM (Snapdragon) |
+| Nền tảng | Bộ cài đặt `.exe` (Khuyên dùng) | Bộ cài đặt `.msi` | Ghi chú |
+| :-- | :-- | :-- | :-- |
+| **Windows 10/11 (x64)** | `ICTC.Photo_<version>_x64-setup.exe` | `ICTC.Photo_<version>_x64_en-US.msi` | Phổ biến cho hầu hết PC/Laptop Intel & AMD |
+| **Windows 10/11 (ARM64)** | `ICTC.Photo_<version>_arm64-setup.exe` | `ICTC.Photo_<version>_arm64_en-US.msi` | Dành cho PC chạy chip ARM (Snapdragon) |
 
 Sau khi cài đặt, mỗi khi có phiên bản mới được phát hành trên GitHub Releases, **ICTC Photo** sẽ tự động thông báo để người dùng cập nhật nhanh chóng.
 
