@@ -1,6 +1,6 @@
 {
   "productName": "ICTC Photo",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "identifier": "com.ictc.photo",
   "build": {
     "beforeBuildCommand": "pnpm --dir ../src-vite build",

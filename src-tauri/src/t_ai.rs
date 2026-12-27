@@ -239,26 +239,34 @@ impl AiEngine {
 
             #[cfg(target_os = "windows")]
             {
-                let hw_result = Session::builder()
-                    .and_then(|b| b.with_optimization_level(GraphOptimizationLevel::Level3))
-                    .and_then(|b| b.with_intra_threads(AI_INTRA_THREADS))
-                    .and_then(|b| b.with_memory_pattern(false))
-                    .and_then(|b| {
-                        b.with_execution_providers([
-                            ort::execution_providers::DirectMLExecutionProvider::default().build(),
-                        ])
-                    })
-                    .and_then(|b| b.commit_from_file(path));
-                match hw_result {
-                    Ok(session) => {
-                        println!("AI vision model loaded with DirectML acceleration");
-                        return Ok(session);
-                    }
-                    Err(error) => {
-                        eprintln!(
-                            "DirectML vision model load failed, falling back to CPU: {}",
-                            error
-                        );
+                // DirectML can trigger native 0xC0000005 access violations on some modern
+                // Windows GPU drivers (e.g. AMD Radeon 860M/880M). Default to the stable CPU
+                // execution provider and allow opting into DirectML via ICTC_ENABLE_DIRECTML=1.
+                let directml_opt_in = std::env::var("ICTC_ENABLE_DIRECTML")
+                    .map(|v| matches!(v.trim(), "1" | "true" | "TRUE" | "yes" | "YES"))
+                    .unwrap_or(false);
+                if directml_opt_in {
+                    let hw_result = Session::builder()
+                        .and_then(|b| b.with_optimization_level(GraphOptimizationLevel::Level3))
+                        .and_then(|b| b.with_intra_threads(AI_INTRA_THREADS))
+                        .and_then(|b| b.with_memory_pattern(false))
+                        .and_then(|b| {
+                            b.with_execution_providers([
+                                ort::execution_providers::DirectMLExecutionProvider::default().build(),
+                            ])
+                        })
+                        .and_then(|b| b.commit_from_file(path));
+                    match hw_result {
+                        Ok(session) => {
+                            println!("AI vision model loaded with DirectML acceleration");
+                            return Ok(session);
+                        }
+                        Err(error) => {
+                            eprintln!(
+                                "DirectML vision model load failed, falling back to CPU: {}",
+                                error
+                            );
+                        }
                     }
                 }
             }
