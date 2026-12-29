@@ -684,7 +684,7 @@ fn list_sibling_images(file_path: String) -> Result<SiblingImagesResult, String>
         .map(|path| path.to_string_lossy().to_string())
         .collect();
 
-    files.sort_by(|a, b| a.to_lowercase().cmp(&b.to_lowercase()));
+    files.sort_by(|a, b| natural_cmp(a, b));
     let target_lower = file_path.to_lowercase();
     let current_index = files
         .iter()
@@ -699,4 +699,54 @@ fn list_sibling_images(file_path: String) -> Result<SiblingImagesResult, String>
         files,
         current_index,
     })
+}
+
+fn natural_cmp(a: &str, b: &str) -> std::cmp::Ordering {
+    let mut ia = a.chars().peekable();
+    let mut ib = b.chars().peekable();
+    loop {
+        match (ia.peek(), ib.peek()) {
+            (None, None) => return std::cmp::Ordering::Equal,
+            (None, Some(_)) => return std::cmp::Ordering::Less,
+            (Some(_), None) => return std::cmp::Ordering::Greater,
+            (Some(&ca), Some(&cb)) if ca.is_ascii_digit() && cb.is_ascii_digit() => {
+                let mut na = String::new();
+                while let Some(&c) = ia.peek() {
+                    if c.is_ascii_digit() {
+                        na.push(c);
+                        ia.next();
+                    } else {
+                        break;
+                    }
+                }
+                let mut nb = String::new();
+                while let Some(&c) = ib.peek() {
+                    if c.is_ascii_digit() {
+                        nb.push(c);
+                        ib.next();
+                    } else {
+                        break;
+                    }
+                }
+                let trimmed_a = na.trim_start_matches('0');
+                let trimmed_b = nb.trim_start_matches('0');
+                let ord = trimmed_a
+                    .len()
+                    .cmp(&trimmed_b.len())
+                    .then_with(|| trimmed_a.cmp(trimmed_b))
+                    .then_with(|| na.len().cmp(&nb.len()));
+                if ord != std::cmp::Ordering::Equal {
+                    return ord;
+                }
+            }
+            (Some(_), Some(_)) => {
+                let ca = ia.next().unwrap().to_ascii_lowercase();
+                let cb = ib.next().unwrap().to_ascii_lowercase();
+                let ord = ca.cmp(&cb);
+                if ord != std::cmp::Ordering::Equal {
+                    return ord;
+                }
+            }
+        }
+    }
 }

@@ -336,22 +336,29 @@
       </aside>
     </div>
 
-    <!-- Bottom Filmstrip -->
+    <!-- Bottom Filmstrip (Sliding Window for low RAM on large folders) -->
     <div
       v-if="showFilmstrip && files.length > 1"
       ref="filmstripRef"
       class="h-20 px-3 py-1.5 bg-base-200/95 border-t border-base-content/10 flex items-center gap-2 overflow-x-auto shrink-0"
     >
+      <span v-if="filmstripWindow.start > 0" class="text-[11px] text-base-content/50 px-1 shrink-0">
+        … +{{ filmstripWindow.start }}
+      </span>
       <button
-        v-for="(fp, idx) in files"
-        :key="fp"
+        v-for="item in filmstripWindow.items"
+        :key="item.path"
+        :data-film-idx="item.index"
         class="h-16 w-20 shrink-0 rounded-lg overflow-hidden border-2 transition-all cursor-pointer bg-base-300"
-        :class="idx === currentIndex ? 'border-primary scale-105 shadow-md' : 'border-transparent opacity-65 hover:opacity-100'"
-        :title="fp.split(/[\\/]/).pop()"
-        @click="selectIndex(idx)"
+        :class="item.index === currentIndex ? 'border-primary scale-105 shadow-md' : 'border-transparent opacity-65 hover:opacity-100'"
+        :title="item.name"
+        @click="selectIndex(item.index)"
       >
-        <img :src="getAssetSrc(fp)" class="w-full h-full object-cover" loading="lazy" draggable="false" />
+        <img :src="getAssetSrc(item.path)" class="w-full h-full object-cover" loading="lazy" decoding="async" draggable="false" />
       </button>
+      <span v-if="filmstripWindow.end < files.length" class="text-[11px] text-base-content/50 px-1 shrink-0">
+        +{{ files.length - filmstripWindow.end }} …
+      </span>
     </div>
 
     <!-- OCR Result Dialog -->
@@ -467,6 +474,19 @@ const currentFileName = computed(() => {
 });
 const currentSrc = computed(() => (currentFilePath.value ? getAssetSrc(currentFilePath.value) : ''));
 
+const FILMSTRIP_RADIUS = 20;
+const filmstripWindow = computed(() => {
+  const total = files.value.length;
+  const start = Math.max(0, currentIndex.value - FILMSTRIP_RADIUS);
+  const end = Math.min(total, currentIndex.value + FILMSTRIP_RADIUS + 1);
+  const items = [];
+  for (let i = start; i < end; i++) {
+    const path = files.value[i];
+    items.push({ index: i, path, name: path.split(/[\\/]/).pop() || path });
+  }
+  return { start, end, items };
+});
+
 const imageStyle = computed(() => ({
   transform: `translate(${translateX.value}px, ${translateY.value}px) scale(${scale.value}) rotate(${rotation.value}deg)`,
   cursor: scale.value > 1 ? (isDragging.value ? 'grabbing' : 'grab') : 'default',
@@ -529,6 +549,8 @@ function closeTool() {
   activeTool.value = null;
   processedDataUrl.value = '';
   showBeforeCompare.value = false;
+  annotateHistory.value = [];
+  annSnapshot = null;
 }
 
 function selectIndex(idx: number) {
@@ -949,6 +971,26 @@ async function loadImageListForPath(path: string) {
 
 watch(currentFilePath, () => {
   if (showInfoPanel.value) void loadCurrentMeta();
+  // Preload adjacent images for instant Prev/Next navigation
+  const total = files.value.length;
+  if (total > 1) {
+    const preloadIndices = [
+      (currentIndex.value + 1) % total,
+      (currentIndex.value - 1 + total) % total,
+    ];
+    for (const idx of preloadIndices) {
+      const fp = files.value[idx];
+      if (fp) {
+        const img = new Image();
+        img.decoding = 'async';
+        img.src = getAssetSrc(fp);
+      }
+    }
+  }
+  void nextTick(() => {
+    const activeBtn = filmstripRef.value?.querySelector(`[data-film-idx="${currentIndex.value}"]`) as HTMLElement | null;
+    activeBtn?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+  });
 });
 
 function handleKeyDown(event: KeyboardEvent) {
@@ -973,6 +1015,12 @@ function handleKeyDown(event: KeyboardEvent) {
   } else if (event.key === 'ArrowLeft') {
     event.preventDefault();
     prevImage();
+  } else if (event.key === 'Home') {
+    event.preventDefault();
+    if (files.value.length > 0) selectIndex(0);
+  } else if (event.key === 'End') {
+    event.preventDefault();
+    if (files.value.length > 0) selectIndex(files.value.length - 1);
   } else if (event.key === ' ') {
     event.preventDefault();
     toggleSlideshow();

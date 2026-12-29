@@ -286,7 +286,8 @@ async function runAction() {
           quality: 0.9,
           logoImg,
         });
-        const destPath = `${outDir}\\${baseNameNoExt(srcPath)}_ictc.${ext}`;
+        const cleanDir = outDir.replace(/[\\/]+$/, '');
+        const destPath = `${cleanDir}\\${baseNameNoExt(srcPath)}_ictc.${ext}`;
         await invoke('save_base64_file', { destPath, dataBase64: dataUrl });
         okCount++;
       }
@@ -349,7 +350,8 @@ async function runAction() {
           format: convertMode.value,
           quality: 0.92,
         });
-        const destPath = `${outDir}\\${baseNameNoExt(srcPath)}.${ext}`;
+        const cleanDir = outDir.replace(/[\\/]+$/, '');
+        const destPath = `${cleanDir}\\${baseNameNoExt(srcPath)}.${ext}`;
         await invoke('save_base64_file', { destPath, dataBase64: dataUrl });
         okCount++;
       }

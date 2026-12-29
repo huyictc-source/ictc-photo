@@ -174,7 +174,7 @@ pub fn init() {
     info(
         "app",
         &format!(
-            "=== Lap v{} ({}/{}, verbose={}) started ===",
+            "=== ICTC Photo v{} ({}/{}, verbose={}) started ===",
             env!("CARGO_PKG_VERSION"),
             std::env::consts::OS,
             std::env::consts::ARCH,

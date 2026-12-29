@@ -34,11 +34,17 @@ pub fn try_forward_to_existing_instance(file_path: Option<&str>) -> bool {
         return false;
     };
     let _ = stream.set_write_timeout(Some(Duration::from_millis(500)));
+    let _ = stream.set_read_timeout(Some(Duration::from_millis(400)));
     let payload = match file_path {
         Some(p) if !p.is_empty() => format!("OPEN:{p}\n"),
         _ => "FOCUS:\n".to_string(),
     };
-    stream.write_all(payload.as_bytes()).is_ok()
+    if stream.write_all(payload.as_bytes()).is_err() {
+        return false;
+    }
+    let mut ack = String::new();
+    let mut reader = BufReader::new(stream);
+    reader.read_line(&mut ack).is_ok() && ack.trim() == "ICTC_PHOTO_ACK"
 }
 
 /// Start a lightweight localhost IPC listener for single-instance handoff.
@@ -60,15 +66,18 @@ pub fn start_single_instance_listener(app_handle: tauri::AppHandle) {
             let mut line = String::new();
             if reader.read_line(&mut line).is_ok() {
                 let msg = line.trim();
-                if let Some(window) = app_handle.get_webview_window("main") {
-                    let _ = window.unminimize();
-                    let _ = window.show();
-                    let _ = window.set_focus();
-                }
-                if let Some(path) = msg.strip_prefix("OPEN:") {
-                    let trimmed = path.trim();
-                    if !trimmed.is_empty() {
-                        let _ = app_handle.emit("open-external-file", trimmed.to_string());
+                if msg.starts_with("OPEN:") || msg == "FOCUS:" {
+                    let _ = reader.get_mut().write_all(b"ICTC_PHOTO_ACK\n");
+                    if let Some(window) = app_handle.get_webview_window("main") {
+                        let _ = window.unminimize();
+                        let _ = window.show();
+                        let _ = window.set_focus();
+                    }
+                    if let Some(path) = msg.strip_prefix("OPEN:") {
+                        let trimmed = path.trim();
+                        if !trimmed.is_empty() {
+                            let _ = app_handle.emit("open-external-file", trimmed.to_string());
+                        }
                     }
                 }
             }
@@ -242,9 +251,12 @@ pub async fn ocr_image_text(file_path: String) -> Result<String, String> {
         let path_clone = file_path.clone();
         let output = tokio::task::spawn_blocking(move || {
             let ps_script = r#"
-param([string]$ImgPath)
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+$ImgPath = $env:ICTC_OCR_IMAGE_PATH
+if (-not $ImgPath -or -not (Test-Path -LiteralPath $ImgPath)) {
+  throw 'Image file path is missing or does not exist'
+}
 Add-Type -AssemblyName System.Runtime.WindowsRuntime
 $asTaskGeneric = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object { $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1' })[0]
 function Await($WinRtTask, $ResultType) {
@@ -282,6 +294,7 @@ $lines = $result.Lines | ForEach-Object { $_.Text }
 "#;
             std::process::Command::new("powershell.exe")
                 .creation_flags(CREATE_NO_WINDOW)
+                .env("ICTC_OCR_IMAGE_PATH", &path_clone)
                 .args([
                     "-NoProfile",
                     "-NonInteractive",
@@ -289,8 +302,6 @@ $lines = $result.Lines | ForEach-Object { $_.Text }
                     "Bypass",
                     "-Command",
                     ps_script,
-                    "-ImgPath",
-                    &path_clone,
                 ])
                 .output()
         })
